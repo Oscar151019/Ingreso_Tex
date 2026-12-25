@@ -11,9 +11,10 @@
       margin: 0;
       padding: 16px;
       color: #222;
+      font-size: 13px;
     }
     .card {
-      max-width: 780px;
+      max-width: 820px;
       margin: 0 auto;
       background: #fff;
       padding: 20px;
@@ -30,7 +31,7 @@
     }
     h2 {
       margin: 0;
-      font-size: 20px;
+      font-size: 19px;
       color: #0b57d0;
     }
     .tabs {
@@ -41,7 +42,7 @@
       padding-bottom: 10px;
     }
     .tab-btn {
-      padding: 9px 16px;
+      padding: 8px 15px;
       border: 1px solid #cbd5e1;
       border-radius: 6px;
       background: #f8fafc;
@@ -87,17 +88,17 @@
     .full { grid-column: 1 / -1; }
     label {
       display: block;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: bold;
       margin-bottom: 4px;
     }
     input, select {
       width: 100%;
       box-sizing: border-box;
-      padding: 9px 10px;
+      padding: 8px 10px;
       border: 1px solid #cbd5e1;
       border-radius: 6px;
-      font-size: 14px;
+      font-size: 13px;
     }
     .hint {
       font-size: 11px;
@@ -113,7 +114,7 @@
       border-radius: 6px;
       background: #0b57d0;
       color: #fff;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: bold;
       cursor: pointer;
     }
@@ -123,14 +124,14 @@
       border-radius: 6px;
       background: #0f766e;
       color: #fff;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: bold;
       cursor: pointer;
       white-space: nowrap;
     }
     .btn-primary:disabled, .btn-search:disabled { background: #94a3b8; }
     .results-wrap {
-      max-height: 220px;
+      max-height: 240px;
       overflow: auto;
       border: 1px solid #e2e8f0;
       border-radius: 6px;
@@ -142,9 +143,10 @@
       font-size: 12px;
     }
     th, td {
-      padding: 8px;
+      padding: 7px 8px;
       border-bottom: 1px solid #e2e8f0;
       text-align: left;
+      white-space: nowrap;
     }
     th {
       background: #f1f5f9;
@@ -152,7 +154,7 @@
       top: 0;
     }
     .btn-pick {
-      padding: 5px 10px;
+      padding: 4px 10px;
       border: none;
       border-radius: 4px;
       background: #0b57d0;
@@ -165,7 +167,7 @@
       padding: 10px;
       border-radius: 6px;
       display: none;
-      font-size: 14px;
+      font-size: 13px;
     }
     .ok { background: #dcfce7; color: #166534; }
     .err { background: #fee2e2; color: #991b1b; }
@@ -459,7 +461,7 @@
   </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/library/d/1l5Z4sJvSjyoEgEXMpl-D_Tz_J9TJJ8Yo7IcW8lRdSwwAGn5m-aFjbyGK/4';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzAt6dW__M-US0VsPN32sXStVAwsd8B6h87R-gNwZHz_aaxN1t7zZm254RGMkMAKKoT1w/exec';
     const STORAGE_KEY = 'INGRESO_TEX_REF_CACHE_V1';
     const STORAGE_TTL_MS = 15 * 60 * 1000;
 
@@ -467,7 +469,6 @@
     let registrosCache = [];
     const tiposVentaDefault = ['VR', 'VR LLAA', 'OPP', 'OPP LLAA', 'OSS', 'OSS LLAA', 'ACCESORIO', 'RENOVACIÓN'];
 
-    // Pestañas Ingreso / Modificación
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -553,7 +554,6 @@
       }
     }
 
-    // Autocompletado DNI asesor en Ingreso
     document.getElementById('ing_dniAsesor').addEventListener('input', function () {
       const clean = this.value.trim();
       const inputCod = document.getElementById('ing_codigoAsesor');
@@ -594,7 +594,6 @@
       };
     }
 
-    // Guardar nuevo registro
     document.getElementById('frmIngreso').addEventListener('submit', async function (e) {
       e.preventDefault();
       const btn = document.getElementById('btnGuardar');
@@ -628,7 +627,6 @@
       }
     });
 
-    // Buscar registros para modificar
     document.getElementById('btnBuscar').addEventListener('click', async function () {
       const codigoAsesor = document.getElementById('flt_codigoAsesor').value.trim();
       const dniCliente = document.getElementById('flt_dniCliente').value.trim();
@@ -685,7 +683,6 @@
       }
     });
 
-    // Seleccionar fila para editar
     document.getElementById('tbodyResultados').addEventListener('click', function (e) {
       const btn = e.target.closest('.btn-pick');
       if (!btn) return;
@@ -721,7 +718,6 @@
       document.getElementById('frmModificar').style.display = 'block';
     });
 
-    // Guardar cambios de modificación
     document.getElementById('frmModificar').addEventListener('submit', async function (e) {
       e.preventDefault();
       const btn = document.getElementById('btnActualizar');
