@@ -13,17 +13,34 @@
       color: #222;
     }
     .card {
-      max-width: 680px;
+      max-width: 700px;
       margin: 0 auto;
       background: #fff;
       padding: 20px;
       border-radius: 10px;
       box-shadow: 0 2px 10px rgba(0,0,0,0.08);
     }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
     h2 {
-      margin-top: 0;
+      margin: 0;
       font-size: 20px;
       color: #0b57d0;
+    }
+    .btn-refresh {
+      padding: 7px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f8fafc;
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
     }
     .grid {
       display: grid;
@@ -50,7 +67,8 @@
       color: #64748b;
       margin-top: 3px;
     }
-    button {
+    .hint.ok-text { color: #166534; font-weight: bold; }
+    .btn-submit {
       width: 100%;
       margin-top: 16px;
       padding: 12px;
@@ -62,7 +80,7 @@
       font-weight: bold;
       cursor: pointer;
     }
-    button:disabled { background: #94a3b8; }
+    .btn-submit:disabled { background: #94a3b8; }
     .msg {
       margin-top: 12px;
       padding: 10px;
@@ -79,7 +97,11 @@
 </head>
 <body>
   <div class="card">
-    <h2>Registro de Venta - Ingreso Tex</h2>
+    <div class="top-bar">
+      <h2>Registro de Venta - Ingreso Tex</h2>
+      <button type="button" class="btn-refresh" id="btnRefresh">Actualizar datos</button>
+    </div>
+
     <form id="frmVenta">
       <div class="grid">
         <div>
@@ -140,7 +162,7 @@
         <div>
           <label for="tipoVenta">Tipo de Venta</label>
           <select id="tipoVenta" required>
-            <option value="">Cargando...</option>
+            <option value="">-- Seleccionar --</option>
           </select>
         </div>
 
@@ -193,9 +215,8 @@
 
         <div>
           <label for="modeloAccesorio">Modelo Accesorio</label>
-          <select id="modeloAccesorio">
-            <option value="">Cargando...</option>
-          </select>
+          <input type="text" id="modeloAccesorio" list="listaModelos" placeholder="Escribe o elige modelo">
+          <datalist id="listaModelos"></datalist>
         </div>
 
         <div>
@@ -215,57 +236,162 @@
         </div>
       </div>
 
-      <button type="submit" id="btnGuardar">Guardar Registro</button>
+      <button type="submit" class="btn-submit" id="btnGuardar">Guardar Registro</button>
       <div id="mensaje" class="msg"></div>
     </form>
   </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzAt6dW__M-US0VsPN32sXStVAwsd8B6h87R-gNwZHz_aaxN1t7zZm254RGMkMAKKoT1w/exec';
-    let mapaAsesores = {};
+    const API_URL = 'https://script.google.com/macros/library/d/1l5Z4sJvSjyoEgEXMpl-D_Tz_J9TJJ8Yo7IcW8lRdSwwAGn5m-aFjbyGK/2';
+    const STORAGE_KEY = 'INGRESO_TEX_REF_CACHE_V1';
+    const STORAGE_TTL_MS = 15 * 60 * 1000;
 
-    async function cargarReferencia() {
-      const estado = document.getElementById('estadoDni');
+    let mapaAsesores = {};
+    let tiposVentaDefault = ['VR', 'VR LLAA', 'OPP', 'OPP LLAA', 'OSS', 'OSS LLAA', 'ACCESORIO', 'RENOVACIÓN'];
+
+    function clavesDniLocal(dniInput) {
+      const raw = String(dniInput || '').trim();
+      const digitos = raw.replace(/\D/g, '');
+      const sinCeros = digitos.replace(/^0+/, '');
+      const claves = [];
+      if (raw) claves.push(raw);
+      if (digitos) {
+        claves.push(digitos, digitos.padStart(8, '0'), digitos.padStart(9, '0'));
+      }
+      if (sinCeros) {
+        claves.push(sinCeros, sinCeros.padStart(8, '0'), sinCeros.padStart(9, '0'));
+      }
+      return claves;
+    }
+
+    function buscarAsesorLocal(dniInput) {
+      const claves = clavesDniLocal(dniInput);
+      for (const k of claves) {
+        if (mapaAsesores[k]) return mapaAsesores[k];
+      }
+      return null;
+    }
+
+    function pintarReferencia(data) {
+      mapaAsesores = data.asesores || {};
+
+      const selTV = document.getElementById('tipoVenta');
+      const valorActualTV = selTV.value;
+      const listaTV = (data.tiposVenta && data.tiposVenta.length) ? data.tiposVenta : tiposVentaDefault;
+      selTV.innerHTML = '<option value="">-- Seleccionar --</option>';
+      listaTV.forEach(tv => {
+        const opt = document.createElement('option');
+        opt.value = tv;
+        opt.textContent = tv;
+        selTV.appendChild(opt);
+      });
+      if (valorActualTV) selTV.value = valorActualTV;
+
+      const dl = document.getElementById('listaModelos');
+      dl.innerHTML = '';
+      (data.modelos || []).forEach(mod => {
+        const opt = document.createElement('option');
+        opt.value = mod;
+        dl.appendChild(opt);
+      });
+    }
+
+    function leerCacheLocal() {
       try {
-        const res = await fetch(`${API_URL}?action=referencia`);
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.savedAt) return null;
+        if (Date.now() - parsed.savedAt > STORAGE_TTL_MS) return null;
+        return parsed.data;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function guardarCacheLocal(data) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ savedAt: Date.now(), data }));
+      } catch (e) {}
+    }
+
+    async function cargarReferencia(forceRefresh = false) {
+      const estado = document.getElementById('estadoDni');
+      if (!forceRefresh) {
+        const cached = leerCacheLocal();
+        if (cached) pintarReferencia(cached);
+      }
+
+      try {
+        const url = `${API_URL}?action=referencia${forceRefresh ? '&refresh=1' : ''}`;
+        const res = await fetch(url);
         const data = await res.json();
         if (!data.ok) throw new Error(data.mensaje || 'Error al cargar referencia');
 
-        mapaAsesores = data.asesores || {};
+        pintarReferencia(data);
+        guardarCacheLocal(data);
 
-        const selTV = document.getElementById('tipoVenta');
-        selTV.innerHTML = '<option value="">-- Seleccionar --</option>';
-        (data.tiposVenta || []).forEach(tv => {
-          const opt = document.createElement('option');
-          opt.value = tv;
-          opt.textContent = tv;
-          selTV.appendChild(opt);
-        });
-
-        const selMod = document.getElementById('modeloAccesorio');
-        selMod.innerHTML = '<option value="">-- Seleccionar (si aplica) --</option>';
-        (data.modelos || []).forEach(mod => {
-          const opt = document.createElement('option');
-          opt.value = mod;
-          opt.textContent = mod;
-          selMod.appendChild(opt);
-        });
+        const dniActual = document.getElementById('dniAsesor').value.trim();
+        if (dniActual) aplicarAutocompletadoDni(dniActual, false);
       } catch (err) {
-        estado.textContent = 'No se pudo cargar referencia: ' + err.message;
+        if (!Object.keys(mapaAsesores).length) {
+          pintarReferencia({ asesores: {}, tiposVenta: tiposVentaDefault, modelos: [] });
+          estado.textContent = 'Sin conexión a referencia: ' + err.message;
+        }
+      }
+    }
+
+    function aplicarAutocompletadoDni(dni, permitirFetchVivo = true) {
+      const inputCod = document.getElementById('codigoAsesor');
+      const estado = document.getElementById('estadoDni');
+      const clean = String(dni || '').trim();
+
+      if (!clean) {
+        estado.className = 'hint';
+        estado.textContent = 'Permite 0 adelante.';
+        return;
+      }
+
+      const local = buscarAsesorLocal(clean);
+      if (local) {
+        inputCod.value = local.codigo || '';
+        estado.className = 'hint ok-text';
+        estado.textContent = 'Encontrado: ' + (local.nombre || local.codigo);
+        return;
+      }
+
+      estado.className = 'hint';
+      estado.textContent = 'No encontrado en caché (ingresa Nombre-Apellido).';
+
+      if (permitirFetchVivo && clean.replace(/\D/g, '').length >= 7) {
+        fetch(`${API_URL}?action=buscarDni&dni=${encodeURIComponent(clean)}`)
+          .then(r => r.json())
+          .then(res => {
+            if (res.ok && res.asesor) {
+              clavesDniLocal(clean).forEach(k => { mapaAsesores[k] = res.asesor; });
+              inputCod.value = res.asesor.codigo || '';
+              estado.className = 'hint ok-text';
+              estado.textContent = 'Encontrado: ' + (res.asesor.nombre || res.asesor.codigo);
+            }
+          })
+          .catch(() => {});
       }
     }
 
     document.getElementById('dniAsesor').addEventListener('input', function () {
-      const dni = this.value.trim();
-      const inputCod = document.getElementById('codigoAsesor');
-      const estado = document.getElementById('estadoDni');
+      aplicarAutocompletadoDni(this.value, false);
+    });
 
-      if (mapaAsesores[dni]) {
-        inputCod.value = mapaAsesores[dni].codigo || '';
-        estado.textContent = 'Encontrado: ' + (mapaAsesores[dni].nombre || mapaAsesores[dni].codigo);
-      } else {
-        estado.textContent = dni ? 'No encontrado en Datos (ingresa Nombre-Apellido).' : 'Permite 0 adelante.';
-      }
+    document.getElementById('dniAsesor').addEventListener('blur', function () {
+      aplicarAutocompletadoDni(this.value, true);
+    });
+
+    document.getElementById('btnRefresh').addEventListener('click', async function () {
+      this.disabled = true;
+      this.textContent = 'Actualizando...';
+      await cargarReferencia(true);
+      this.disabled = false;
+      this.textContent = 'Actualizar datos';
     });
 
     document.getElementById('frmVenta').addEventListener('submit', async function (e) {
@@ -313,6 +439,7 @@
 
         if (data.ok) {
           document.getElementById('frmVenta').reset();
+          document.getElementById('estadoDni').className = 'hint';
           document.getElementById('estadoDni').textContent = 'Permite 0 adelante.';
         }
       } catch (err) {
@@ -325,7 +452,7 @@
       }
     });
 
-    cargarReferencia();
+    cargarReferencia(false);
   </script>
 </body>
 </html>
