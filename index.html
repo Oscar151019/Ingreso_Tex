@@ -14,7 +14,7 @@
       font-size: 13px;
     }
     .card {
-      max-width: 820px;
+      max-width: 840px;
       margin: 0 auto;
       background: #fff;
       padding: 20px;
@@ -103,7 +103,7 @@
     .hint {
       font-size: 11px;
       color: #64748b;
-      margin-top: 3px;
+      margin-top: 4px;
     }
     .hint.ok-text { color: #166534; font-weight: bold; }
     .btn-primary {
@@ -131,7 +131,7 @@
     }
     .btn-primary:disabled, .btn-search:disabled { background: #94a3b8; }
     .results-wrap {
-      max-height: 240px;
+      max-height: 260px;
       overflow: auto;
       border: 1px solid #e2e8f0;
       border-radius: 6px;
@@ -311,16 +311,16 @@
       <div class="filter-box">
         <div class="grid-3">
           <div>
-            <label for="flt_codigoAsesor">Filtrar por Código de Asesor</label>
-            <input type="text" id="flt_codigoAsesor" placeholder="Ej: PBD_JPOLO">
+            <label for="flt_codigoAsesor">DNI o Código de Asesor</label>
+            <input type="text" id="flt_codigoAsesor" placeholder="Ej: 42408913 o PBD_JPOLO">
           </div>
           <div>
-            <label for="flt_dniCliente">Filtrar por DNI / Doc. Cliente</label>
+            <label for="flt_dniCliente">DNI / Doc. Cliente</label>
             <input type="text" id="flt_dniCliente" inputmode="numeric" placeholder="Permite 0 adelante">
           </div>
           <button type="button" class="btn-search" id="btnBuscar">Buscar</button>
         </div>
-        <div class="hint" id="estadoBusqueda">Ingresa código de asesor, DNI de cliente o ambos.</div>
+        <div class="hint" id="estadoBusqueda">Puedes buscar por DNI o código de asesor, por DNI de cliente, o ambos (coincide con cualquiera).</div>
       </div>
 
       <div class="results-wrap" id="wrapResultados" style="display:none;">
@@ -329,6 +329,7 @@
             <tr>
               <th>Fila</th>
               <th>Fecha</th>
+              <th>DNI Asesor</th>
               <th>Cód. Asesor</th>
               <th>Doc. Cliente</th>
               <th>Cliente</th>
@@ -637,7 +638,7 @@
       msg.style.display = 'none';
 
       if (!codigoAsesor && !dniCliente) {
-        estado.textContent = 'Ingresa al menos Código de Asesor o DNI de Cliente.';
+        estado.textContent = 'Ingresa DNI o código de asesor, o DNI de cliente.';
         return;
       }
 
@@ -664,6 +665,7 @@
           tr.innerHTML = `
             <td>${reg.rowNumber}</td>
             <td>${reg.fecha || ''}</td>
+            <td>${reg.dniAsesor || ''}</td>
             <td>${reg.codigoAsesor || ''}</td>
             <td>${reg.numDocCliente || ''}</td>
             <td>${reg.nombreCliente || ''}</td>
