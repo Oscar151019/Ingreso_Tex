@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ingreso Tex - Formulario</title>
+  <title>Ingreso Tex - Gestión</title>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -13,7 +13,7 @@
       color: #222;
     }
     .card {
-      max-width: 700px;
+      max-width: 780px;
       margin: 0 auto;
       background: #fff;
       padding: 20px;
@@ -26,12 +26,36 @@
       align-items: center;
       gap: 10px;
       margin-bottom: 14px;
+      flex-wrap: wrap;
     }
     h2 {
       margin: 0;
       font-size: 20px;
       color: #0b57d0;
     }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      padding: 9px 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f8fafc;
+      color: #334155;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #0b57d0;
+      color: #fff;
+      border-color: #0b57d0;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
     .btn-refresh {
       padding: 7px 12px;
       border: 1px solid #cbd5e1;
@@ -42,10 +66,23 @@
       font-weight: bold;
       cursor: pointer;
     }
+    .filter-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
     .grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
     }
     .full { grid-column: 1 / -1; }
     label {
@@ -68,7 +105,7 @@
       margin-top: 3px;
     }
     .hint.ok-text { color: #166534; font-weight: bold; }
-    .btn-submit {
+    .btn-primary {
       width: 100%;
       margin-top: 16px;
       padding: 12px;
@@ -80,7 +117,49 @@
       font-weight: bold;
       cursor: pointer;
     }
-    .btn-submit:disabled { background: #94a3b8; }
+    .btn-search {
+      padding: 9px 16px;
+      border: none;
+      border-radius: 6px;
+      background: #0f766e;
+      color: #fff;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-primary:disabled, .btn-search:disabled { background: #94a3b8; }
+    .results-wrap {
+      max-height: 220px;
+      overflow: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      margin-bottom: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    th, td {
+      padding: 8px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+      position: sticky;
+      top: 0;
+    }
+    .btn-pick {
+      padding: 5px 10px;
+      border: none;
+      border-radius: 4px;
+      background: #0b57d0;
+      color: #fff;
+      font-size: 12px;
+      cursor: pointer;
+    }
     .msg {
       margin-top: 12px;
       padding: 10px;
@@ -90,164 +169,313 @@
     }
     .ok { background: #dcfce7; color: #166534; }
     .err { background: #fee2e2; color: #991b1b; }
-    @media (max-width: 600px) {
-      .grid { grid-template-columns: 1fr; }
+    @media (max-width: 640px) {
+      .grid, .grid-3 { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
   <div class="card">
     <div class="top-bar">
-      <h2>Registro de Venta - Ingreso Tex</h2>
+      <h2>Ingreso Tex</h2>
       <button type="button" class="btn-refresh" id="btnRefresh">Actualizar datos</button>
     </div>
 
-    <form id="frmVenta">
-      <div class="grid">
-        <div>
-          <label for="fecha">Fecha de activación</label>
-          <input type="date" id="fecha" required>
-        </div>
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="ingreso">Ingreso</button>
+      <button type="button" class="tab-btn" data-tab="modificacion">Modificación</button>
+    </div>
 
-        <div>
-          <label for="dniAsesor">DNI Asesor</label>
-          <input type="text" id="dniAsesor" inputmode="numeric" placeholder="Ej: 01234567" required>
-          <div class="hint" id="estadoDni">Permite 0 adelante.</div>
+    <!-- PANEL 1: INGRESO -->
+    <section id="panel-ingreso" class="panel active">
+      <form id="frmIngreso">
+        <div class="grid">
+          <div>
+            <label for="ing_fecha">Fecha de activación</label>
+            <input type="date" id="ing_fecha" required>
+          </div>
+          <div>
+            <label for="ing_dniAsesor">DNI Asesor</label>
+            <input type="text" id="ing_dniAsesor" inputmode="numeric" placeholder="Ej: 01234567" required>
+            <div class="hint" id="ing_estadoDni">Permite 0 adelante.</div>
+          </div>
+          <div class="full">
+            <label for="ing_codigoAsesor">Código Asesor (o Nombre-Apellido si es nuevo)</label>
+            <input type="text" id="ing_codigoAsesor" required>
+          </div>
+          <div>
+            <label for="ing_tipoDocCliente">Tipo Documento Cliente</label>
+            <select id="ing_tipoDocCliente" required>
+              <option value="">-- Seleccionar --</option>
+              <option value="DNI">DNI</option>
+              <option value="C.E.">C.E.</option>
+            </select>
+          </div>
+          <div>
+            <label for="ing_numDocCliente">N° Documento Cliente</label>
+            <input type="text" id="ing_numDocCliente" inputmode="numeric" placeholder="Permite 0 adelante" required>
+          </div>
+          <div class="full">
+            <label for="ing_nombreCliente">Nombre de Cliente</label>
+            <input type="text" id="ing_nombreCliente" required>
+          </div>
+          <div>
+            <label for="ing_telefonoAsignado">Teléfono Asignado</label>
+            <input type="text" id="ing_telefonoAsignado" inputmode="numeric">
+          </div>
+          <div>
+            <label for="ing_ordenVenta">Orden de Venta</label>
+            <input type="text" id="ing_ordenVenta">
+          </div>
+          <div>
+            <label for="ing_montoPlan">Monto de Plan</label>
+            <input type="number" step="0.01" id="ing_montoPlan">
+          </div>
+          <div>
+            <label for="ing_montoLiquidado">Monto Liquidado en Xtore</label>
+            <input type="number" step="0.01" id="ing_montoLiquidado">
+          </div>
+          <div>
+            <label for="ing_tipoVenta">Tipo de Venta</label>
+            <select id="ing_tipoVenta" required></select>
+          </div>
+          <div>
+            <label for="ing_baseCaptura">Base - Captura</label>
+            <select id="ing_baseCaptura" required>
+              <option value="">-- Seleccionar --</option>
+              <option value="BASE">BASE</option>
+              <option value="CAPTURA">CAPTURA</option>
+            </select>
+          </div>
+          <div>
+            <label for="ing_validacionHuella">Validación de Huella</label>
+            <select id="ing_validacionHuella" required>
+              <option value="">-- Seleccionar --</option>
+              <option value="SI">SI</option>
+              <option value="NO">NO</option>
+            </select>
+          </div>
+          <div>
+            <label for="ing_operadorCedente">Operador Cedente</label>
+            <select id="ing_operadorCedente">
+              <option value="">-- Ninguno / Seleccionar --</option>
+              <option value="MOVISTAR">MOVISTAR</option>
+              <option value="CLARO">CLARO</option>
+              <option value="BITEL">BITEL</option>
+            </select>
+          </div>
+          <div>
+            <label for="ing_vepContado">VEP - Contado</label>
+            <select id="ing_vepContado">
+              <option value="">-- Seleccionar --</option>
+              <option value="VEP">VEP</option>
+              <option value="CONTADO">CONTADO</option>
+            </select>
+          </div>
+          <div>
+            <label for="ing_iccid">ICCID Chip (texto)</label>
+            <input type="text" id="ing_iccid">
+          </div>
+          <div>
+            <label for="ing_imei">IMEI Equipo (texto)</label>
+            <input type="text" id="ing_imei">
+          </div>
+          <div>
+            <label for="ing_modeloAccesorio">Modelo Accesorio</label>
+            <input type="text" id="ing_modeloAccesorio" list="listaModelos">
+          </div>
+          <div>
+            <label for="ing_seguro">Seguro</label>
+            <select id="ing_seguro">
+              <option value="">-- No aplica --</option>
+              <option value="SI">SI</option>
+            </select>
+          </div>
+          <div>
+            <label for="ing_pack">Pack</label>
+            <select id="ing_pack">
+              <option value="">-- No aplica --</option>
+              <option value="SI">SI</option>
+            </select>
+          </div>
         </div>
+        <button type="submit" class="btn-primary" id="btnGuardar">Guardar Registro</button>
+        <div id="msgIngreso" class="msg"></div>
+      </form>
+    </section>
 
-        <div class="full">
-          <label for="codigoAsesor">Código Asesor (o Nombre-Apellido si es nuevo)</label>
-          <input type="text" id="codigoAsesor" placeholder="Se autocompleta al ingresar DNI" required>
+    <!-- PANEL 2: MODIFICACIÓN -->
+    <section id="panel-modificacion" class="panel">
+      <div class="filter-box">
+        <div class="grid-3">
+          <div>
+            <label for="flt_codigoAsesor">Filtrar por Código de Asesor</label>
+            <input type="text" id="flt_codigoAsesor" placeholder="Ej: PBD_JPOLO">
+          </div>
+          <div>
+            <label for="flt_dniCliente">Filtrar por DNI / Doc. Cliente</label>
+            <input type="text" id="flt_dniCliente" inputmode="numeric" placeholder="Permite 0 adelante">
+          </div>
+          <button type="button" class="btn-search" id="btnBuscar">Buscar</button>
         </div>
-
-        <div>
-          <label for="tipoDocCliente">Tipo Documento Cliente</label>
-          <select id="tipoDocCliente" required>
-            <option value="">-- Seleccionar --</option>
-            <option value="DNI">DNI</option>
-            <option value="C.E.">C.E.</option>
-          </select>
-        </div>
-
-        <div>
-          <label for="numDocCliente">N° Documento Cliente</label>
-          <input type="text" id="numDocCliente" inputmode="numeric" placeholder="Permite 0 adelante" required>
-        </div>
-
-        <div class="full">
-          <label for="nombreCliente">Nombre de Cliente</label>
-          <input type="text" id="nombreCliente" required>
-        </div>
-
-        <div>
-          <label for="telefonoAsignado">Teléfono Asignado</label>
-          <input type="text" id="telefonoAsignado" inputmode="numeric">
-        </div>
-
-        <div>
-          <label for="ordenVenta">Orden de Venta</label>
-          <input type="text" id="ordenVenta">
-        </div>
-
-        <div>
-          <label for="montoPlan">Monto de Plan</label>
-          <input type="number" step="0.01" id="montoPlan" placeholder="En blanco si es prepago/accesorio">
-        </div>
-
-        <div>
-          <label for="montoLiquidado">Monto Liquidado en Xtore</label>
-          <input type="number" step="0.01" id="montoLiquidado">
-        </div>
-
-        <div>
-          <label for="tipoVenta">Tipo de Venta</label>
-          <select id="tipoVenta" required>
-            <option value="">-- Seleccionar --</option>
-          </select>
-        </div>
-
-        <div>
-          <label for="baseCaptura">Base - Captura</label>
-          <select id="baseCaptura" required>
-            <option value="">-- Seleccionar --</option>
-            <option value="BASE">BASE</option>
-            <option value="CAPTURA">CAPTURA</option>
-          </select>
-        </div>
-
-        <div>
-          <label for="validacionHuella">Validación de Huella</label>
-          <select id="validacionHuella" required>
-            <option value="">-- Seleccionar --</option>
-            <option value="SI">SI</option>
-            <option value="NO">NO</option>
-          </select>
-        </div>
-
-        <div>
-          <label for="operadorCedente">Operador Cedente</label>
-          <select id="operadorCedente">
-            <option value="">-- Ninguno / Seleccionar --</option>
-            <option value="MOVISTAR">MOVISTAR</option>
-            <option value="CLARO">CLARO</option>
-            <option value="BITEL">BITEL</option>
-          </select>
-        </div>
-
-        <div>
-          <label for="vepContado">VEP - Contado</label>
-          <select id="vepContado">
-            <option value="">-- Seleccionar --</option>
-            <option value="VEP">VEP</option>
-            <option value="CONTADO">CONTADO</option>
-          </select>
-        </div>
-
-        <div>
-          <label for="iccid">ICCID Chip (texto)</label>
-          <input type="text" id="iccid" placeholder="Si se usa chip">
-        </div>
-
-        <div>
-          <label for="imei">IMEI Equipo (texto)</label>
-          <input type="text" id="imei" placeholder="Si se usa equipo">
-        </div>
-
-        <div>
-          <label for="modeloAccesorio">Modelo Accesorio</label>
-          <input type="text" id="modeloAccesorio" list="listaModelos" placeholder="Escribe o elige modelo">
-          <datalist id="listaModelos"></datalist>
-        </div>
-
-        <div>
-          <label for="seguro">Seguro</label>
-          <select id="seguro">
-            <option value="">-- No aplica --</option>
-            <option value="SI">SI</option>
-          </select>
-        </div>
-
-        <div>
-          <label for="pack">Pack</label>
-          <select id="pack">
-            <option value="">-- No aplica --</option>
-            <option value="SI">SI</option>
-          </select>
-        </div>
+        <div class="hint" id="estadoBusqueda">Ingresa código de asesor, DNI de cliente o ambos.</div>
       </div>
 
-      <button type="submit" class="btn-submit" id="btnGuardar">Guardar Registro</button>
-      <div id="mensaje" class="msg"></div>
-    </form>
+      <div class="results-wrap" id="wrapResultados" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Fila</th>
+              <th>Fecha</th>
+              <th>Cód. Asesor</th>
+              <th>Doc. Cliente</th>
+              <th>Cliente</th>
+              <th>Tipo Venta</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyResultados"></tbody>
+        </table>
+      </div>
+
+      <form id="frmModificar" style="display:none;">
+        <input type="hidden" id="mod_rowNumber">
+        <div class="hint ok-text" id="mod_infoFila" style="margin-bottom:10px;"></div>
+        <div class="grid">
+          <div>
+            <label for="mod_fecha">Fecha de activación</label>
+            <input type="text" id="mod_fecha" required>
+          </div>
+          <div>
+            <label for="mod_dniAsesor">DNI Asesor</label>
+            <input type="text" id="mod_dniAsesor" required>
+          </div>
+          <div class="full">
+            <label for="mod_codigoAsesor">Código Asesor</label>
+            <input type="text" id="mod_codigoAsesor" required>
+          </div>
+          <div>
+            <label for="mod_tipoDocCliente">Tipo Documento Cliente</label>
+            <select id="mod_tipoDocCliente" required>
+              <option value="">-- Seleccionar --</option>
+              <option value="DNI">DNI</option>
+              <option value="C.E.">C.E.</option>
+            </select>
+          </div>
+          <div>
+            <label for="mod_numDocCliente">N° Documento Cliente</label>
+            <input type="text" id="mod_numDocCliente" required>
+          </div>
+          <div class="full">
+            <label for="mod_nombreCliente">Nombre de Cliente</label>
+            <input type="text" id="mod_nombreCliente" required>
+          </div>
+          <div>
+            <label for="mod_telefonoAsignado">Teléfono Asignado</label>
+            <input type="text" id="mod_telefonoAsignado">
+          </div>
+          <div>
+            <label for="mod_ordenVenta">Orden de Venta</label>
+            <input type="text" id="mod_ordenVenta">
+          </div>
+          <div>
+            <label for="mod_montoPlan">Monto de Plan</label>
+            <input type="text" id="mod_montoPlan">
+          </div>
+          <div>
+            <label for="mod_montoLiquidado">Monto Liquidado en Xtore</label>
+            <input type="text" id="mod_montoLiquidado">
+          </div>
+          <div>
+            <label for="mod_tipoVenta">Tipo de Venta</label>
+            <select id="mod_tipoVenta" required></select>
+          </div>
+          <div>
+            <label for="mod_baseCaptura">Base - Captura</label>
+            <select id="mod_baseCaptura" required>
+              <option value="">-- Seleccionar --</option>
+              <option value="BASE">BASE</option>
+              <option value="CAPTURA">CAPTURA</option>
+            </select>
+          </div>
+          <div>
+            <label for="mod_validacionHuella">Validación de Huella</label>
+            <select id="mod_validacionHuella" required>
+              <option value="">-- Seleccionar --</option>
+              <option value="SI">SI</option>
+              <option value="NO">NO</option>
+            </select>
+          </div>
+          <div>
+            <label for="mod_operadorCedente">Operador Cedente</label>
+            <select id="mod_operadorCedente">
+              <option value="">-- Ninguno / Seleccionar --</option>
+              <option value="MOVISTAR">MOVISTAR</option>
+              <option value="CLARO">CLARO</option>
+              <option value="BITEL">BITEL</option>
+            </select>
+          </div>
+          <div>
+            <label for="mod_vepContado">VEP - Contado</label>
+            <select id="mod_vepContado">
+              <option value="">-- Seleccionar --</option>
+              <option value="VEP">VEP</option>
+              <option value="CONTADO">CONTADO</option>
+            </select>
+          </div>
+          <div>
+            <label for="mod_iccid">ICCID Chip (texto)</label>
+            <input type="text" id="mod_iccid">
+          </div>
+          <div>
+            <label for="mod_imei">IMEI Equipo (texto)</label>
+            <input type="text" id="mod_imei">
+          </div>
+          <div>
+            <label for="mod_modeloAccesorio">Modelo Accesorio</label>
+            <input type="text" id="mod_modeloAccesorio" list="listaModelos">
+          </div>
+          <div>
+            <label for="mod_seguro">Seguro</label>
+            <select id="mod_seguro">
+              <option value="">-- No aplica --</option>
+              <option value="SI">SI</option>
+            </select>
+          </div>
+          <div>
+            <label for="mod_pack">Pack</label>
+            <select id="mod_pack">
+              <option value="">-- No aplica --</option>
+              <option value="SI">SI</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary" id="btnActualizar">Guardar Cambios</button>
+      </form>
+      <div id="msgModificar" class="msg"></div>
+    </section>
+
+    <datalist id="listaModelos"></datalist>
   </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/library/d/1l5Z4sJvSjyoEgEXMpl-D_Tz_J9TJJ8Yo7IcW8lRdSwwAGn5m-aFjbyGK/2';
+    const API_URL = 'PEGA_AQUI_TU_URL_WEB_APP_DE_APPS_SCRIPT';
     const STORAGE_KEY = 'INGRESO_TEX_REF_CACHE_V1';
     const STORAGE_TTL_MS = 15 * 60 * 1000;
 
     let mapaAsesores = {};
-    let tiposVentaDefault = ['VR', 'VR LLAA', 'OPP', 'OPP LLAA', 'OSS', 'OSS LLAA', 'ACCESORIO', 'RENOVACIÓN'];
+    let registrosCache = [];
+    const tiposVentaDefault = ['VR', 'VR LLAA', 'OPP', 'OPP LLAA', 'OSS', 'OSS LLAA', 'ACCESORIO', 'RENOVACIÓN'];
+
+    // Pestañas Ingreso / Modificación
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+      });
+    });
 
     function clavesDniLocal(dniInput) {
       const raw = String(dniInput || '').trim();
@@ -255,37 +483,34 @@
       const sinCeros = digitos.replace(/^0+/, '');
       const claves = [];
       if (raw) claves.push(raw);
-      if (digitos) {
-        claves.push(digitos, digitos.padStart(8, '0'), digitos.padStart(9, '0'));
-      }
-      if (sinCeros) {
-        claves.push(sinCeros, sinCeros.padStart(8, '0'), sinCeros.padStart(9, '0'));
-      }
+      if (digitos) claves.push(digitos, digitos.padStart(8, '0'), digitos.padStart(9, '0'));
+      if (sinCeros) claves.push(sinCeros, sinCeros.padStart(8, '0'), sinCeros.padStart(9, '0'));
       return claves;
     }
 
-    function buscarAsesorLocal(dniInput) {
-      const claves = clavesDniLocal(dniInput);
-      for (const k of claves) {
-        if (mapaAsesores[k]) return mapaAsesores[k];
+    function pintarSelectTiposVenta(selectId, lista, valorActual) {
+      const sel = document.getElementById(selectId);
+      sel.innerHTML = '<option value="">-- Seleccionar --</option>';
+      lista.forEach(tv => {
+        const opt = document.createElement('option');
+        opt.value = tv;
+        opt.textContent = tv;
+        sel.appendChild(opt);
+      });
+      if (valorActual && !lista.includes(valorActual)) {
+        const opt = document.createElement('option');
+        opt.value = valorActual;
+        opt.textContent = valorActual;
+        sel.appendChild(opt);
       }
-      return null;
+      if (valorActual) sel.value = valorActual;
     }
 
     function pintarReferencia(data) {
       mapaAsesores = data.asesores || {};
-
-      const selTV = document.getElementById('tipoVenta');
-      const valorActualTV = selTV.value;
       const listaTV = (data.tiposVenta && data.tiposVenta.length) ? data.tiposVenta : tiposVentaDefault;
-      selTV.innerHTML = '<option value="">-- Seleccionar --</option>';
-      listaTV.forEach(tv => {
-        const opt = document.createElement('option');
-        opt.value = tv;
-        opt.textContent = tv;
-        selTV.appendChild(opt);
-      });
-      if (valorActualTV) selTV.value = valorActualTV;
+      pintarSelectTiposVenta('ing_tipoVenta', listaTV, document.getElementById('ing_tipoVenta').value);
+      pintarSelectTiposVenta('mod_tipoVenta', listaTV, document.getElementById('mod_tipoVenta').value);
 
       const dl = document.getElementById('listaModelos');
       dl.innerHTML = '';
@@ -301,146 +526,97 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
-        if (!parsed || !parsed.savedAt) return null;
-        if (Date.now() - parsed.savedAt > STORAGE_TTL_MS) return null;
+        if (!parsed || Date.now() - parsed.savedAt > STORAGE_TTL_MS) return null;
         return parsed.data;
-      } catch (e) {
-        return null;
-      }
+      } catch (e) { return null; }
     }
 
     function guardarCacheLocal(data) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ savedAt: Date.now(), data }));
-      } catch (e) {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ savedAt: Date.now(), data })); } catch (e) {}
     }
 
     async function cargarReferencia(forceRefresh = false) {
-      const estado = document.getElementById('estadoDni');
       if (!forceRefresh) {
         const cached = leerCacheLocal();
         if (cached) pintarReferencia(cached);
       }
-
       try {
-        const url = `${API_URL}?action=referencia${forceRefresh ? '&refresh=1' : ''}`;
-        const res = await fetch(url);
+        const res = await fetch(`${API_URL}?action=referencia${forceRefresh ? '&refresh=1' : ''}`);
         const data = await res.json();
         if (!data.ok) throw new Error(data.mensaje || 'Error al cargar referencia');
-
         pintarReferencia(data);
         guardarCacheLocal(data);
-
-        const dniActual = document.getElementById('dniAsesor').value.trim();
-        if (dniActual) aplicarAutocompletadoDni(dniActual, false);
       } catch (err) {
         if (!Object.keys(mapaAsesores).length) {
           pintarReferencia({ asesores: {}, tiposVenta: tiposVentaDefault, modelos: [] });
-          estado.textContent = 'Sin conexión a referencia: ' + err.message;
         }
       }
     }
 
-    function aplicarAutocompletadoDni(dni, permitirFetchVivo = true) {
-      const inputCod = document.getElementById('codigoAsesor');
-      const estado = document.getElementById('estadoDni');
-      const clean = String(dni || '').trim();
-
-      if (!clean) {
-        estado.className = 'hint';
-        estado.textContent = 'Permite 0 adelante.';
-        return;
-      }
-
-      const local = buscarAsesorLocal(clean);
-      if (local) {
-        inputCod.value = local.codigo || '';
+    // Autocompletado DNI asesor en Ingreso
+    document.getElementById('ing_dniAsesor').addEventListener('input', function () {
+      const clean = this.value.trim();
+      const inputCod = document.getElementById('ing_codigoAsesor');
+      const estado = document.getElementById('ing_estadoDni');
+      const hit = clavesDniLocal(clean).map(k => mapaAsesores[k]).find(Boolean);
+      if (hit) {
+        inputCod.value = hit.codigo || '';
         estado.className = 'hint ok-text';
-        estado.textContent = 'Encontrado: ' + (local.nombre || local.codigo);
-        return;
+        estado.textContent = 'Encontrado: ' + (hit.nombre || hit.codigo);
+      } else {
+        estado.className = 'hint';
+        estado.textContent = clean ? 'No encontrado en caché.' : 'Permite 0 adelante.';
       }
+    });
 
-      estado.className = 'hint';
-      estado.textContent = 'No encontrado en caché (ingresa Nombre-Apellido).';
-
-      if (permitirFetchVivo && clean.replace(/\D/g, '').length >= 7) {
-        fetch(`${API_URL}?action=buscarDni&dni=${encodeURIComponent(clean)}`)
-          .then(r => r.json())
-          .then(res => {
-            if (res.ok && res.asesor) {
-              clavesDniLocal(clean).forEach(k => { mapaAsesores[k] = res.asesor; });
-              inputCod.value = res.asesor.codigo || '';
-              estado.className = 'hint ok-text';
-              estado.textContent = 'Encontrado: ' + (res.asesor.nombre || res.asesor.codigo);
-            }
-          })
-          .catch(() => {});
-      }
+    function leerFormulario(prefix) {
+      return {
+        fecha: document.getElementById(prefix + '_fecha').value,
+        dniAsesor: document.getElementById(prefix + '_dniAsesor').value,
+        codigoAsesor: document.getElementById(prefix + '_codigoAsesor').value,
+        tipoDocCliente: document.getElementById(prefix + '_tipoDocCliente').value,
+        numDocCliente: document.getElementById(prefix + '_numDocCliente').value,
+        nombreCliente: document.getElementById(prefix + '_nombreCliente').value,
+        telefonoAsignado: document.getElementById(prefix + '_telefonoAsignado').value,
+        ordenVenta: document.getElementById(prefix + '_ordenVenta').value,
+        montoPlan: document.getElementById(prefix + '_montoPlan').value,
+        montoLiquidado: document.getElementById(prefix + '_montoLiquidado').value,
+        tipoVenta: document.getElementById(prefix + '_tipoVenta').value,
+        baseCaptura: document.getElementById(prefix + '_baseCaptura').value,
+        validacionHuella: document.getElementById(prefix + '_validacionHuella').value,
+        operadorCedente: document.getElementById(prefix + '_operadorCedente').value,
+        vepContado: document.getElementById(prefix + '_vepContado').value,
+        iccid: document.getElementById(prefix + '_iccid').value,
+        imei: document.getElementById(prefix + '_imei').value,
+        modeloAccesorio: document.getElementById(prefix + '_modeloAccesorio').value,
+        seguro: document.getElementById(prefix + '_seguro').value,
+        pack: document.getElementById(prefix + '_pack').value
+      };
     }
 
-    document.getElementById('dniAsesor').addEventListener('input', function () {
-      aplicarAutocompletadoDni(this.value, false);
-    });
-
-    document.getElementById('dniAsesor').addEventListener('blur', function () {
-      aplicarAutocompletadoDni(this.value, true);
-    });
-
-    document.getElementById('btnRefresh').addEventListener('click', async function () {
-      this.disabled = true;
-      this.textContent = 'Actualizando...';
-      await cargarReferencia(true);
-      this.disabled = false;
-      this.textContent = 'Actualizar datos';
-    });
-
-    document.getElementById('frmVenta').addEventListener('submit', async function (e) {
+    // Guardar nuevo registro
+    document.getElementById('frmIngreso').addEventListener('submit', async function (e) {
       e.preventDefault();
       const btn = document.getElementById('btnGuardar');
-      const msg = document.getElementById('mensaje');
+      const msg = document.getElementById('msgIngreso');
       btn.disabled = true;
       btn.textContent = 'Guardando...';
       msg.style.display = 'none';
-
-      const form = {
-        fecha: document.getElementById('fecha').value,
-        dniAsesor: document.getElementById('dniAsesor').value,
-        codigoAsesor: document.getElementById('codigoAsesor').value,
-        tipoDocCliente: document.getElementById('tipoDocCliente').value,
-        numDocCliente: document.getElementById('numDocCliente').value,
-        nombreCliente: document.getElementById('nombreCliente').value,
-        telefonoAsignado: document.getElementById('telefonoAsignado').value,
-        ordenVenta: document.getElementById('ordenVenta').value,
-        montoPlan: document.getElementById('montoPlan').value,
-        montoLiquidado: document.getElementById('montoLiquidado').value,
-        tipoVenta: document.getElementById('tipoVenta').value,
-        baseCaptura: document.getElementById('baseCaptura').value,
-        validacionHuella: document.getElementById('validacionHuella').value,
-        operadorCedente: document.getElementById('operadorCedente').value,
-        vepContado: document.getElementById('vepContado').value,
-        iccid: document.getElementById('iccid').value,
-        imei: document.getElementById('imei').value,
-        modeloAccesorio: document.getElementById('modeloAccesorio').value,
-        seguro: document.getElementById('seguro').value,
-        pack: document.getElementById('pack').value
-      };
 
       try {
         const res = await fetch(API_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'guardar', form })
+          body: JSON.stringify({ action: 'guardar', form: leerFormulario('ing') })
         });
         const data = await res.json();
-
         msg.style.display = 'block';
         msg.className = 'msg ' + (data.ok ? 'ok' : 'err');
-        msg.textContent = data.mensaje || (data.ok ? 'Guardado.' : 'Error al guardar.');
-
+        msg.textContent = data.mensaje;
         if (data.ok) {
-          document.getElementById('frmVenta').reset();
-          document.getElementById('estadoDni').className = 'hint';
-          document.getElementById('estadoDni').textContent = 'Permite 0 adelante.';
+          this.reset();
+          document.getElementById('ing_estadoDni').className = 'hint';
+          document.getElementById('ing_estadoDni').textContent = 'Permite 0 adelante.';
         }
       } catch (err) {
         msg.style.display = 'block';
@@ -450,6 +626,141 @@
         btn.disabled = false;
         btn.textContent = 'Guardar Registro';
       }
+    });
+
+    // Buscar registros para modificar
+    document.getElementById('btnBuscar').addEventListener('click', async function () {
+      const codigoAsesor = document.getElementById('flt_codigoAsesor').value.trim();
+      const dniCliente = document.getElementById('flt_dniCliente').value.trim();
+      const estado = document.getElementById('estadoBusqueda');
+      const wrap = document.getElementById('wrapResultados');
+      const tbody = document.getElementById('tbodyResultados');
+      const msg = document.getElementById('msgModificar');
+      msg.style.display = 'none';
+
+      if (!codigoAsesor && !dniCliente) {
+        estado.textContent = 'Ingresa al menos Código de Asesor o DNI de Cliente.';
+        return;
+      }
+
+      this.disabled = true;
+      this.textContent = 'Buscando...';
+      try {
+        const url = `${API_URL}?action=buscarRegistros&codigoAsesor=${encodeURIComponent(codigoAsesor)}&dniCliente=${encodeURIComponent(dniCliente)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.mensaje || 'Error al buscar');
+
+        registrosCache = data.registros || [];
+        tbody.innerHTML = '';
+
+        if (!registrosCache.length) {
+          wrap.style.display = 'none';
+          document.getElementById('frmModificar').style.display = 'none';
+          estado.textContent = 'No se encontraron registros con ese filtro.';
+          return;
+        }
+
+        registrosCache.forEach((reg, idx) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${reg.rowNumber}</td>
+            <td>${reg.fecha || ''}</td>
+            <td>${reg.codigoAsesor || ''}</td>
+            <td>${reg.numDocCliente || ''}</td>
+            <td>${reg.nombreCliente || ''}</td>
+            <td>${reg.tipoVenta || ''}</td>
+            <td><button type="button" class="btn-pick" data-idx="${idx}">Editar</button></td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        wrap.style.display = 'block';
+        estado.textContent = `Se encontraron ${registrosCache.length} registro(s).`;
+      } catch (err) {
+        estado.textContent = 'Error en búsqueda: ' + err.message;
+      } finally {
+        this.disabled = false;
+        this.textContent = 'Buscar';
+      }
+    });
+
+    // Seleccionar fila para editar
+    document.getElementById('tbodyResultados').addEventListener('click', function (e) {
+      const btn = e.target.closest('.btn-pick');
+      if (!btn) return;
+      const reg = registrosCache[Number(btn.dataset.idx)];
+      if (!reg) return;
+
+      document.getElementById('mod_rowNumber').value = reg.rowNumber;
+      document.getElementById('mod_infoFila').textContent = `Editando fila ${reg.rowNumber} (Marca temporal: ${reg.marcaTemporal || '-'})`;
+      document.getElementById('mod_fecha').value = reg.fecha || '';
+      document.getElementById('mod_dniAsesor').value = reg.dniAsesor || '';
+      document.getElementById('mod_codigoAsesor').value = reg.codigoAsesor || '';
+      document.getElementById('mod_tipoDocCliente').value = reg.tipoDocCliente || '';
+      document.getElementById('mod_numDocCliente').value = reg.numDocCliente || '';
+      document.getElementById('mod_nombreCliente').value = reg.nombreCliente || '';
+      document.getElementById('mod_telefonoAsignado').value = reg.telefonoAsignado || '';
+      document.getElementById('mod_ordenVenta').value = reg.ordenVenta || '';
+      document.getElementById('mod_montoPlan').value = reg.montoPlan || '';
+      document.getElementById('mod_montoLiquidado').value = reg.montoLiquidado || '';
+
+      const listaTV = (leerCacheLocal()?.tiposVenta?.length) ? leerCacheLocal().tiposVenta : tiposVentaDefault;
+      pintarSelectTiposVenta('mod_tipoVenta', listaTV, reg.tipoVenta || '');
+
+      document.getElementById('mod_baseCaptura').value = reg.baseCaptura || '';
+      document.getElementById('mod_validacionHuella').value = reg.validacionHuella || '';
+      document.getElementById('mod_operadorCedente').value = reg.operadorCedente || '';
+      document.getElementById('mod_vepContado').value = reg.vepContado || '';
+      document.getElementById('mod_iccid').value = reg.iccid || '';
+      document.getElementById('mod_imei').value = reg.imei || '';
+      document.getElementById('mod_modeloAccesorio').value = reg.modeloAccesorio || '';
+      document.getElementById('mod_seguro').value = reg.seguro || '';
+      document.getElementById('mod_pack').value = reg.pack || '';
+
+      document.getElementById('frmModificar').style.display = 'block';
+    });
+
+    // Guardar cambios de modificación
+    document.getElementById('frmModificar').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnActualizar');
+      const msg = document.getElementById('msgModificar');
+      const rowNumber = document.getElementById('mod_rowNumber').value;
+      btn.disabled = true;
+      btn.textContent = 'Actualizando...';
+      msg.style.display = 'none';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'actualizar',
+            rowNumber: Number(rowNumber),
+            form: leerFormulario('mod')
+          })
+        });
+        const data = await res.json();
+        msg.style.display = 'block';
+        msg.className = 'msg ' + (data.ok ? 'ok' : 'err');
+        msg.textContent = data.mensaje;
+      } catch (err) {
+        msg.style.display = 'block';
+        msg.className = 'msg err';
+        msg.textContent = 'Error de red: ' + err.message;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Guardar Cambios';
+      }
+    });
+
+    document.getElementById('btnRefresh').addEventListener('click', async function () {
+      this.disabled = true;
+      this.textContent = 'Actualizando...';
+      await cargarReferencia(true);
+      this.disabled = false;
+      this.textContent = 'Actualizar datos';
     });
 
     cargarReferencia(false);
