@@ -171,6 +171,13 @@
     }
     .ok { background: #dcfce7; color: #166534; }
     .err { background: #fee2e2; color: #991b1b; }
+    
+    /* Estilo para destacar campos dinámicos */
+    .dynamic-field {
+      border-left: 3px solid #0b57d0;
+      padding-left: 8px;
+    }
+    
     @media (max-width: 640px) {
       .grid, .grid-3 { grid-template-columns: 1fr; }
     }
@@ -300,6 +307,9 @@
               <option value="SI">SI</option>
             </select>
           </div>
+          
+          <!-- CONTENEDOR DINÁMICO DE NUEVOS BOTONES/SELECTS (Aquí aparecerá TEX y cualquier columna nueva) -->
+          <div id="contenedorDinamicoIngreso" class="full grid" style="grid-column: 1 / -1; gap: 12px; margin: 0; padding: 0;"></div>
         </div>
         <button type="submit" class="btn-primary" id="btnGuardar">Guardar Registro</button>
         <div id="msgIngreso" class="msg"></div>
@@ -452,6 +462,9 @@
               <option value="SI">SI</option>
             </select>
           </div>
+          
+          <!-- CONTENEDOR DINÁMICO DE NUEVOS BOTONES/SELECTS PARA EDICIÓN -->
+          <div id="contenedorDinamicoModificar" class="full grid" style="grid-column: 1 / -1; gap: 12px; margin: 0; padding: 0;"></div>
         </div>
         <button type="submit" class="btn-primary" id="btnActualizar">Guardar Cambios</button>
       </form>
@@ -463,12 +476,12 @@
 
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbzAt6dW__M-US0VsPN32sXStVAwsd8B6h87R-gNwZHz_aaxN1t7zZm254RGMkMAKKoT1w/exec';
-    const STORAGE_KEY = 'INGRESO_TEX_REF_CACHE_V1';
+    const STORAGE_KEY = 'INGRESO_TEX_REF_CACHE_V2';
     const STORAGE_TTL_MS = 15 * 60 * 1000;
 
     let mapaAsesores = {};
+    let listasDinamicasDef = {};
     let registrosCache = [];
-    const tiposVentaDefault = ['VR', 'VR LLAA', 'OPP', 'OPP LLAA', 'OSS', 'OSS LLAA', 'ACCESORIO', 'RENOVACIÓN'];
 
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -490,36 +503,80 @@
       return claves;
     }
 
-    function pintarSelectTiposVenta(selectId, lista, valorActual) {
-      const sel = document.getElementById(selectId);
-      sel.innerHTML = '<option value="">-- Seleccionar --</option>';
-      lista.forEach(tv => {
+    function pintarSelect(selectEl, lista, valorActual, requerido = false) {
+      selectEl.innerHTML = requerido ? '<option value="">-- Seleccionar --</option>' : '<option value="">-- Seleccionar / No aplica --</option>';
+      lista.forEach(item => {
         const opt = document.createElement('option');
-        opt.value = tv;
-        opt.textContent = tv;
-        sel.appendChild(opt);
+        opt.value = item;
+        opt.textContent = item;
+        selectEl.appendChild(opt);
       });
       if (valorActual && !lista.includes(valorActual)) {
         const opt = document.createElement('option');
         opt.value = valorActual;
         opt.textContent = valorActual;
-        sel.appendChild(opt);
+        selectEl.appendChild(opt);
       }
-      if (valorActual) sel.value = valorActual;
+      if (valorActual) selectEl.value = valorActual;
     }
 
     function pintarReferencia(data) {
       mapaAsesores = data.asesores || {};
-      const listaTV = (data.tiposVenta && data.tiposVenta.length) ? data.tiposVenta : tiposVentaDefault;
-      pintarSelectTiposVenta('ing_tipoVenta', listaTV, document.getElementById('ing_tipoVenta').value);
-      pintarSelectTiposVenta('mod_tipoVenta', listaTV, document.getElementById('mod_tipoVenta').value);
+      listasDinamicasDef = data.listasDinamicas || {};
 
+      // Cargar lista clásica de tipos de venta si está en las listas dinámicas
+      const tiposVenta = listasDinamicasDef['TIPO DE VENTA'] || ['VR', 'VR LLAA', 'OPP', 'OPP LLAA', 'OSS', 'OSS LLAA', 'ACCESORIO', 'RENOVACIÓN'];
+      pintarSelect(document.getElementById('ing_tipoVenta'), tiposVenta, document.getElementById('ing_tipoVenta').value, true);
+      pintarSelect(document.getElementById('mod_tipoVenta'), tiposVenta, document.getElementById('mod_tipoVenta').value, true);
+
+      // Cargar modelos accesorios
       const dl = document.getElementById('listaModelos');
       dl.innerHTML = '';
-      (data.modelos || []).forEach(mod => {
+      const modelos = listasDinamicasDef['MODELO ACCESORIO'] || [];
+      modelos.forEach(mod => {
         const opt = document.createElement('option');
         opt.value = mod;
         dl.appendChild(opt);
+      });
+
+      // --- GENERACIÓN DINÁMICA DE BOTONES / SELECTS ---
+      const contIngreso = document.getElementById('contenedorDinamicoIngreso');
+      const contModificar = document.getElementById('contenedorDinamicoModificar');
+      contIngreso.innerHTML = '';
+      contModificar.innerHTML = '';
+
+      // Columnas que no se renderizan dinámicamente porque ya son estáticas
+      const omitirDinamicos = ['TIPO DE VENTA', 'MODELO ACCESORIO', 'ESCRITORIO'];
+
+      Object.keys(listasDinamicasDef).forEach(colName => {
+        if (omitirDinamicos.includes(colName.toUpperCase())) return;
+
+        const opciones = listasDinamicasDef[colName];
+        const safeId = 'din_' + colName.replace(/[^a-zA-Z0-9]/g, '_');
+
+        // Div Ingreso
+        const divIng = document.createElement('div');
+        divIng.className = 'dynamic-field';
+        divIng.innerHTML = `
+          <label for="ing_${safeId}">${colName} *</label>
+          <select id="ing_${safeId}" data-col="${colName}" required>
+            <option value="">-- Seleccionar --</option>
+          </select>
+        `;
+        contIngreso.appendChild(divIng);
+        pintarSelect(document.getElementById(`ing_${safeId}`), opciones, '', true);
+
+        // Div Modificación
+        const divMod = document.createElement('div');
+        divMod.className = 'dynamic-field';
+        divMod.innerHTML = `
+          <label for="mod_${safeId}">${colName} *</label>
+          <select id="mod_${safeId}" data-col="${colName}" required>
+            <option value="">-- Seleccionar --</option>
+          </select>
+        `;
+        contModificar.appendChild(divMod);
+        pintarSelect(document.getElementById(`mod_${safeId}`), opciones, '', true);
       });
     }
 
@@ -550,7 +607,7 @@
         guardarCacheLocal(data);
       } catch (err) {
         if (!Object.keys(mapaAsesores).length) {
-          pintarReferencia({ asesores: {}, tiposVenta: tiposVentaDefault, modelos: [] });
+          pintarReferencia({ asesores: {}, listasDinamicas: {} });
         }
       }
     }
@@ -571,6 +628,16 @@
     });
 
     function leerFormulario(prefix) {
+      // Leer campos dinámicos
+      const dinamicos = {};
+      const selector = `#contenedorDinamico${prefix === 'ing' ? 'Ingreso' : 'Modificar'} select`;
+      document.querySelectorAll(selector).forEach(sel => {
+        const colName = sel.getAttribute('data-col');
+        if (colName) {
+          dinamicos[colName] = sel.value;
+        }
+      });
+
       return {
         fecha: document.getElementById(prefix + '_fecha').value,
         dniAsesor: document.getElementById(prefix + '_dniAsesor').value,
@@ -591,7 +658,8 @@
         imei: document.getElementById(prefix + '_imei').value,
         modeloAccesorio: document.getElementById(prefix + '_modeloAccesorio').value,
         seguro: document.getElementById(prefix + '_seguro').value,
-        pack: document.getElementById(prefix + '_pack').value
+        pack: document.getElementById(prefix + '_pack').value,
+        dinamicos: dinamicos
       };
     }
 
@@ -704,8 +772,10 @@
       document.getElementById('mod_montoPlan').value = reg.montoPlan || '';
       document.getElementById('mod_montoLiquidado').value = reg.montoLiquidado || '';
 
-      const listaTV = (leerCacheLocal()?.tiposVenta?.length) ? leerCacheLocal().tiposVenta : tiposVentaDefault;
-      pintarSelectTiposVenta('mod_tipoVenta', listaTV, reg.tipoVenta || '');
+      const cachedData = leerCacheLocal();
+      const listas = cachedData?.listasDinamicas || {};
+      const tiposVenta = listas['TIPO DE VENTA'] || ['VR', 'VR LLAA', 'OPP', 'OPP LLAA', 'OSS', 'OSS LLAA', 'ACCESORIO', 'RENOVACIÓN'];
+      pintarSelect(document.getElementById('mod_tipoVenta'), tiposVenta, reg.tipoVenta || '', true);
 
       document.getElementById('mod_baseCaptura').value = reg.baseCaptura || '';
       document.getElementById('mod_validacionHuella').value = reg.validacionHuella || '';
@@ -716,6 +786,16 @@
       document.getElementById('mod_modeloAccesorio').value = reg.modeloAccesorio || '';
       document.getElementById('mod_seguro').value = reg.seguro || '';
       document.getElementById('mod_pack').value = reg.pack || '';
+
+      // Rellenar valores de campos dinámicos (ej. TEX)
+      const dinamicosValores = reg.dinamicos || {};
+      Object.keys(listas).forEach(colName => {
+        const safeId = 'din_' + colName.replace(/[^a-zA-Z0-9]/g, '_');
+        const el = document.getElementById(`mod_${safeId}`);
+        if (el) {
+          el.value = dinamicosValores[colName] || '';
+        }
+      });
 
       document.getElementById('frmModificar').style.display = 'block';
     });
