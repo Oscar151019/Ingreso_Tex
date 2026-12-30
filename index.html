@@ -465,8 +465,8 @@
   </div>
 
   <script>
-    const API_URL = 'PEGA_AQUI_TU_URL_WEB_APP_DE_APPS_SCRIPT';
-    const STORAGE_KEY = 'INGRESO_TEX_REF_CACHE_V1';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzAt6dW__M-US0VsPN32sXStVAwsd8B6h87R-gNwZHz_aaxN1t7zZm254RGMkMAKKoT1w/exec';
+    const STORAGE_KEY = 'INGRESO_TEX_REF_CACHE_V2';
     const STORAGE_TTL_MS = 15 * 60 * 1000;
 
     let mapaAsesores = {};
@@ -515,9 +515,16 @@
 
     function pintarReferencia(data) {
       mapaAsesores = data.asesores || {};
-      modelosCache = Array.isArray(data.modelos) ? data.modelos : [];
+      const din = data.listasDinamicas || {};
 
-      const listaTV = (data.tiposVenta && data.tiposVenta.length) ? data.tiposVenta : tiposVentaDefault;
+      modelosCache = Array.isArray(din['MODELO ACCESORIO'])
+        ? din['MODELO ACCESORIO']
+        : (Array.isArray(data.modelos) ? data.modelos : []);
+
+      const listaTV = (din['TIPO DE VENTA'] && din['TIPO DE VENTA'].length)
+        ? din['TIPO DE VENTA']
+        : ((data.tiposVenta && data.tiposVenta.length) ? data.tiposVenta : tiposVentaDefault);
+
       pintarSelectOpciones('ing_tipoVenta', listaTV, document.getElementById('ing_tipoVenta').value, '-- Seleccionar --');
       pintarSelectOpciones('mod_tipoVenta', listaTV, document.getElementById('mod_tipoVenta').value, '-- Seleccionar --');
 
@@ -708,8 +715,9 @@
       document.getElementById('mod_montoLiquidado').value = reg.montoLiquidado || '';
 
       const cache = leerCacheLocal();
-      const listaTV = (cache?.tiposVenta?.length) ? cache.tiposVenta : tiposVentaDefault;
-      const listaMod = (cache?.modelos?.length) ? cache.modelos : modelosCache;
+      const din = cache?.listasDinamicas || {};
+      const listaTV = (din['TIPO DE VENTA'] && din['TIPO DE VENTA'].length) ? din['TIPO DE VENTA'] : (cache?.tiposVenta?.length ? cache.tiposVenta : tiposVentaDefault);
+      const listaMod = (din['MODELO ACCESORIO'] && din['MODELO ACCESORIO'].length) ? din['MODELO ACCESORIO'] : (cache?.modelos?.length ? cache.modelos : modelosCache);
 
       pintarSelectOpciones('mod_tipoVenta', listaTV, reg.tipoVenta || '', '-- Seleccionar --');
       pintarSelectOpciones('mod_modeloAccesorio', listaMod, reg.modeloAccesorio || '', '-- No aplica --');
